@@ -1,0 +1,145 @@
+name: Build & Release SudoClean
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Syntax check & unit tests
+        run: |
+          python3 -m py_compile sudoclean/*.py
+          python3 -m unittest discover -s tests -v
+
+  package-deb:
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build .deb package
+        run: ./packaging/deb/build_deb.sh
+      - name: Verify .deb package
+        run: |
+          dpkg-deb -I dist/*.deb
+          dpkg-deb -c dist/*.deb
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sudoclean-deb
+          path: dist/*.deb
+          if-no-files-found: error
+
+  package-rpm:
+    needs: test
+    runs-on: ubuntu-24.04
+    container: fedora:latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install RPM build tools
+        run: dnf install -y python3 rpm-build tar gzip
+      - name: Build .rpm package
+        run: ./packaging/rpm/build_rpm.sh
+      - name: Verify .rpm package
+        run: |
+          rpm -qp --info dist/*.rpm
+          rpm -qp --requires dist/*.rpm
+          rpm -qlp dist/*.rpm
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sudoclean-rpm
+          path: dist/*.rpm
+          if-no-files-found: error
+
+  package-appimage:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install AppImage build & verification dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            appstream \
+            ca-certificates \
+            curl \
+            desktop-file-utils \
+            gir1.2-adw-1 \
+            gir1.2-gtk-4.0 \
+            librsvg2-bin \
+            python3-gi
+          curl -fsSL "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${{ matrix.arch }}.AppImage" -o /tmp/appimagetool
+          chmod +x /tmp/appimagetool
+          sudo mv /tmp/appimagetool /usr/local/bin/appimagetool
+      - name: Build ${{ matrix.arch }} AppImage
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: ./packaging/appimage/build_appimage.sh
+      - name: Smoke-test ${{ matrix.arch }} AppImage
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: |
+          APPIMAGE="dist/SudoClean-${{ matrix.arch }}.AppImage"
+          test -x "$APPIMAGE"
+          "$APPIMAGE" --version
+          "$APPIMAGE" --list >/dev/null
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sudoclean-appimage-${{ matrix.arch }}
+          path: dist/SudoClean-${{ matrix.arch }}.AppImage
+          if-no-files-found: error
+
+  release:
+    needs: [package-deb, package-rpm, package-appimage]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Download built release assets
+        uses: actions/download-artifact@v8
+        with:
+          path: release-assets
+          pattern: sudoclean-*
+          merge-multiple: true
+      - name: Verify release assets
+        run: |
+          ls -lh release-assets
+          test -f release-assets/SudoClean-x86_64.AppImage
+          test -f release-assets/SudoClean-aarch64.AppImage
+          set -- release-assets/sudoclean-*.rpm
+          test -f "$1"
+          set -- release-assets/sudoclean_*_all.deb
+          test -f "$1"
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            gh release create "$TAG" release-assets/* \
+              --verify-tag \
+              --title "SudoClean $TAG" \
+              --generate-notes
+          fi
