@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+out/
+*.AppImage
+*.deb
+*.rpm
+AppDir/
+.venv/
+venv/
+.pytest_cache/
