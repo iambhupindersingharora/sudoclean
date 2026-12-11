@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+
+HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+export APPDIR="${APPDIR:-$HERE}"
+export PYTHONPATH="$HERE/usr/lib/python3${PYTHONPATH:+:$PYTHONPATH}"
+export XDG_DATA_DIRS="$HERE/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+
+if [ -d "$HERE/usr/lib/girepository-1.0" ]; then
+    export GI_TYPELIB_PATH="$HERE/usr/lib/girepository-1.0${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}"
+fi
+if [ -d "$HERE/usr/lib64/girepository-1.0" ]; then
+    export GI_TYPELIB_PATH="$HERE/usr/lib64/girepository-1.0${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}"
+fi
+if [ -d "$HERE/usr/lib" ]; then
+    export LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+
+# Note: Keep host PATH intact so SudoClean directly executes dnf5/apt/pacman/snap/flatpak/pkexec.
+if [ -x "$HERE/usr/bin/python3" ]; then
+    exec "$HERE/usr/bin/python3" -m sudoclean "$@"
+fi
+exec python3 -m sudoclean "$@"

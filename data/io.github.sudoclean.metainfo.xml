@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.sudoclean</id>
+  <name>SudoClean</name>
+  <summary>Cleanly uninstall Linux apps and sweep leftover files</summary>
+  <developer id="io.github.sudoclean">
+    <name>Bhupinder Singh</name>
+  </developer>
+  <url type="homepage">https://github.com/iambhupindersingharora/sudoclean</url>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <content_rating type="oars-1.1" />
+  <description>
+    <p>
+      SudoClean is a lightweight GTK 4 + Libadwaita uninstaller and leftover sweeper for Linux
+      desktops (GNOME, KDE Plasma, XFCE, Hyprland, and more). Running directly on the host, it
+      discovers applications across RPM (DNF5/DNF/YUM/Zypper), APT/DEB, Pacman/AUR, Snap, Flatpak,
+      AppImages, and Web Apps.
+    </p>
+    <p>
+      SudoClean protects core OS components, runs reverse-dependency dry-run checks before removal,
+      previews matching Home leftovers (~/.config, ~/.local/share, ~/.cache, ~/.var/app) with sizes
+      before deletion, and invokes pkexec only when executing privileged native package removals.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.sudoclean.desktop</launchable>
+  <provides>
+    <binary>sudoclean</binary>
+  </provides>
+  <categories>
+    <category>System</category>
+    <category>PackageManager</category>
+  </categories>
+</component>

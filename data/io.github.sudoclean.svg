@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="cardBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#deddda"/>
+    </linearGradient>
+    <linearGradient id="headerBar" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#62a0ea"/>
+      <stop offset="100%" stop-color="#1c71d8"/>
+    </linearGradient>
+    <linearGradient id="redBadge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f66151"/>
+      <stop offset="55%" stop-color="#e01b24"/>
+      <stop offset="100%" stop-color="#c01c28"/>
+    </linearGradient>
+    <linearGradient id="orangeRibbon" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ffbe6f"/>
+      <stop offset="100%" stop-color="#e66100"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="14" y="96" width="84" height="16" rx="8" fill="#000000" opacity="0.16"/>
+  <ellipse cx="94" cy="109" rx="22" ry="7" fill="#000000" opacity="0.18"/>
+
+  <rect x="14" y="22" width="84" height="84" rx="14" fill="#9a9996"/>
+  <rect x="14" y="20" width="84" height="84" rx="14" fill="#c0bfbc"/>
+  <rect x="14" y="16" width="84" height="84" rx="14" fill="url(#cardBody)"/>
+
+  <path d="M 28 16 H 84 A 14 14 0 0 1 98 30 V 38 H 14 V 30 A 14 14 0 0 1 28 16 Z" fill="url(#headerBar)"/>
+  <rect x="14" y="37" width="84" height="2" fill="#1a5fb4" opacity="0.55"/>
+  <rect x="24" y="24" width="28" height="6" rx="3" fill="#ffffff" opacity="0.9"/>
+  <circle cx="84" cy="27" r="3" fill="#99c1f1"/>
+
+  <rect x="24" y="48" width="16" height="16" rx="4" fill="#33d17a"/>
+  <rect x="24" y="48" width="16" height="4" rx="2" fill="#8ff0a4" opacity="0.65"/>
+  <rect x="46" y="51" width="38" height="5" rx="2.5" fill="#5e5c64"/>
+  <rect x="46" y="59" width="24" height="3.5" rx="1.75" fill="#9a9996"/>
+
+  <rect x="24" y="70" width="60" height="1.5" rx="0.75" fill="#deddda"/>
+
+  <rect x="24" y="77" width="16" height="16" rx="4" fill="url(#orangeRibbon)"/>
+  <rect x="46" y="80" width="30" height="5" rx="2.5" fill="#5e5c64"/>
+  <rect x="46" y="88" width="20" height="3.5" rx="1.75" fill="#9a9996"/>
+
+  <rect x="14.75" y="16.75" width="82.5" height="82.5" rx="13.25" fill="none" stroke="#ffffff" stroke-opacity="0.75" stroke-width="1.5"/>
+
+  <circle cx="92" cy="89" r="24" fill="#a51d2d"/>
+  <circle cx="92" cy="84" r="25.5" fill="#f6f5f4" opacity="0.9"/>
+  <circle cx="92" cy="84" r="23.5" fill="url(#redBadge)"/>
+  <rect x="78" y="80.5" width="28" height="7" rx="3.5" fill="#ffffff"/>
+</svg>

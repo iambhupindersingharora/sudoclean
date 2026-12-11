@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=SudoClean
+GenericName=Application Uninstaller
+Comment=Cleanly uninstall Linux apps and sweep leftover files
+Exec=sudoclean
+Icon=io.github.sudoclean
+Terminal=false
+Categories=System;PackageManager;
+Keywords=uninstall;remove;clean;purge;rpm;deb;pacman;aur;snap;flatpak;appimage;sudoclean;
+StartupNotify=true
+StartupWMClass=io.github.sudoclean
