@@ -29,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Build .deb package
-        run: ./packaging/deb/build_deb.sh
+        run: bash packaging/deb/build_deb.sh
       - name: Verify .deb package
         run: |
           dpkg-deb -I dist/*.deb
@@ -49,7 +49,7 @@ jobs:
       - name: Install RPM build tools
         run: dnf install -y python3 rpm-build tar gzip
       - name: Build .rpm package
-        run: ./packaging/rpm/build_rpm.sh
+        run: bash packaging/rpm/build_rpm.sh
       - name: Verify .rpm package
         run: |
           rpm -qp --info dist/*.rpm
@@ -92,7 +92,9 @@ jobs:
       - name: Build ${{ matrix.arch }} AppImage
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
-        run: ./packaging/appimage/build_appimage.sh
+        run: |
+          chmod +x packaging/appimage/AppRun
+          bash packaging/appimage/build_appimage.sh
       - name: Smoke-test ${{ matrix.arch }} AppImage
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
