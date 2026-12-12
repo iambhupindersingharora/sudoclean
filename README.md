@@ -1,5 +1,11 @@
 # SudoClean
 
+[![GitHub Release](https://img.shields.io/github/v/release/iambhupindersingharora/sudoclean?style=flat-square&color=blue)](https://github.com/iambhupindersingharora/sudoclean/releases/latest)
+[![GitHub Downloads](https://img.shields.io/github/downloads/iambhupindersingharora/sudoclean/total?style=flat-square&color=brightgreen)](https://github.com/iambhupindersingharora/sudoclean/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
+![Platform](https://img.shields.io/badge/Platform-Linux%20(GTK4%20%2F%20Libadwaita)-orange?style=flat-square)
+
+
 A lightweight **Linux Application Uninstaller & Leftover Sweeper** built with **Python 3 + GTK 4 + Libadwaita** (`PyGObject`). It runs directly on the host across GNOME, KDE Plasma, XFCE, Cinnamon, and Hyprland (not sandboxed in Flatpak) so it can inspect native packages and invoke `pkexec` cleanly when removing system apps.
 
 ## Screenshots
