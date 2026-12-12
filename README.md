@@ -51,8 +51,9 @@ Download the latest release from [GitHub Releases](https://github.com/iambhupind
   ```bash
   chmod +x SudoClean-*.AppImage
   ./SudoClean-*.AppImage
+  ```
 
-**Fedora / RHEL / openSUSE (`.rpm`)**:
+- **Fedora / RHEL / openSUSE (`.rpm`)**:
   ```bash
   sudo dnf install ./sudoclean-*.noarch.rpm
   ```
