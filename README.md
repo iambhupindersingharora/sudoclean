@@ -4,7 +4,7 @@ A lightweight **Linux Application Uninstaller & Leftover Sweeper** built with **
 
 ## Screenshots
 
-SudoClean Main Window — Light & Dark Theme]<img width="1110" height="1101" alt="main" src="https://github.com/user-attachments/assets/d9825c9f-0f40-437a-9c14-29f3bbd45f60" />
+SudoClean Main Window — Light & Dark Theme<img width="1110" height="1101" alt="main" src="https://github.com/user-attachments/assets/d9825c9f-0f40-437a-9c14-29f3bbd45f60" />
 
 
 | App Details & Reverse Dependencies | Uninstall & Home Leftover Preview |
