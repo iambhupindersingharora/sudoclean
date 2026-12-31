@@ -20,7 +20,7 @@
     <p>
       SudoClean protects core OS components, runs reverse-dependency dry-run checks before removal,
       previews matching Home leftovers (~/.config, ~/.local/share, ~/.cache, ~/.var/app) with sizes
-      before deletion, and invokes pkexec only when executing privileged native package removals.
+      before moving selected items to Trash, and invokes pkexec only when executing privileged native package removals.
     </p>
   </description>
   <launchable type="desktop-id">io.github.sudoclean.desktop</launchable>

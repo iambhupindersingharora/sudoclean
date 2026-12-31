@@ -42,7 +42,8 @@ Maintainer: Bhupinder Singh <iambhupindersingharora@users.noreply.github.com>
 Description: Clean Linux application uninstaller & leftover sweeper
  SudoClean lists user-installed applications across APT/DEB, RPM, Pacman/AUR,
  Snap, Flatpak, AppImage, and Web Apps, checks protected core packages and
- reverse dependencies before removal, and previews Home leftover files before deleting.
+ reverse dependencies before removal, and previews Home leftover files before
+ moving selected items safely to the Trash.
 EOF
 
 cat > "$STAGE/DEBIAN/postinst" <<'EOF'

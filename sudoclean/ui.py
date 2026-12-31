@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import os
 from pathlib import Path
 import threading
@@ -41,6 +42,7 @@ from .settings import (
     load_settings,
     save_settings,
 )
+from .ui_compat import build_custom_css, create_spinner
 from .uninstaller import build_uninstall_plan, execute_uninstall
 from .updater import UpdateCheckResult, check_for_updates
 
@@ -122,7 +124,6 @@ window.maximized .sudo-rounded-sheet,
 window.fullscreen .sudo-rounded-sheet,
 dialog-host floating-sheet > sheet {
     border-radius: 16px;
-    --window-radius: 16px;
 }
 window.maximized .sudo-rounded-sheet > .background,
 window.fullscreen .sudo-rounded-sheet > .background,
@@ -298,6 +299,11 @@ def _source_css_class(source: SourceKind) -> str:
     return "source-local"
 
 
+def _make_spinner(size: int = 32) -> Gtk.Widget:
+    """Create a spinning indicator compatible with both Libadwaita 1.5 and 1.6+."""
+    return create_spinner(size, adw_module=Adw, gtk_module=Gtk)
+
+
 def _add_kv_row(group: Adw.PreferencesGroup, title: str, value: str) -> None:
     row = Adw.ActionRow()
     row.set_title(GLib.markup_escape_text(title))
@@ -342,6 +348,52 @@ def _enable_rounded_dialog(dlg: Adw.Dialog) -> None:
     dlg.add_css_class("dialog-rounded")
     dlg.add_css_class("sudo-rounded-sheet")
     dlg.connect("map", _apply_rounded_sheet)
+
+
+class _OperationDetailsDialog(Adw.Dialog):
+    """Scrollable error/log dialog so truncated toasts never hide failed Trash paths."""
+
+    def __init__(self, title: str, summary: str, details: str) -> None:
+        super().__init__()
+        self.set_title(title)
+        self.set_content_width(560)
+        self.set_content_height(360)
+        _enable_rounded_dialog(self)
+
+        toolbar = Adw.ToolbarView()
+        toolbar.add_top_bar(Adw.HeaderBar())
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        box.set_margin_top(16)
+        box.set_margin_bottom(18)
+        box.set_margin_start(18)
+        box.set_margin_end(18)
+
+        lbl_sum = Gtk.Label(label=summary, xalign=0.0)
+        lbl_sum.add_css_class("heading")
+        lbl_sum.set_wrap(True)
+        box.append(lbl_sum)
+
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroll.set_vexpand(True)
+        txt = Gtk.Label(label=details, xalign=0.0, yalign=0.0)
+        txt.set_wrap(True)
+        txt.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        txt.set_selectable(True)
+        txt.add_css_class("monospace")
+        txt.add_css_class("caption")
+        scroll.set_child(txt)
+        box.append(scroll)
+
+        btn_close = Gtk.Button(label="Close")
+        btn_close.set_halign(Gtk.Align.END)
+        btn_close.add_css_class("pill")
+        btn_close.connect("clicked", lambda *_: self.close())
+        box.append(btn_close)
+
+        toolbar.set_content(box)
+        self.set_child(toolbar)
 
 
 class PreferencesDialog(Adw.PreferencesDialog):
@@ -472,8 +524,7 @@ class UpdateCheckDialog(Adw.Dialog):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         box.set_margin_top(36)
         box.set_halign(Gtk.Align.CENTER)
-        spinner = Adw.Spinner()
-        spinner.set_size_request(32, 32)
+        spinner = _make_spinner(32)
         lbl = Gtk.Label(label="Checking for SudoClean updates…")
         lbl.add_css_class("dim-label")
         box.append(spinner)
@@ -651,7 +702,9 @@ class SudoCleanAboutDialog(Adw.Dialog):
         grp = Adw.PreferencesGroup()
         grp.set_title(GLib.markup_escape_text(f"Version {RELEASE_NOTES_VERSION}"))
         for line in RELEASE_NOTES.splitlines():
-            clean = line.replace("<ul>", "").replace("</ul>", "").replace("<li>", "").replace("</li>", "").strip()
+            clean = html.unescape(
+                line.replace("<ul>", "").replace("</ul>", "").replace("<li>", "").replace("</li>", "").strip()
+            )
             if clean:
                 row = Adw.ActionRow()
                 row.set_title(GLib.markup_escape_text(clean))
@@ -940,8 +993,7 @@ class UninstallConfirmDialog(Adw.Dialog):
         box.set_margin_top(36)
         box.set_margin_bottom(36)
         box.set_halign(Gtk.Align.CENTER)
-        spinner = Adw.Spinner()
-        spinner.set_size_request(32, 32)
+        spinner = _make_spinner(32)
         lbl = Gtk.Label(label=message)
         lbl.add_css_class("dim-label")
         box.append(spinner)
@@ -1020,7 +1072,7 @@ class UninstallConfirmDialog(Adw.Dialog):
             group.set_title(GLib.markup_escape_text("Home Leftover Preview"))
             group.set_description(
                 GLib.markup_escape_text(
-                    "Check the ~/.config, ~/.local/share, ~/.cache, or ~/.var/app items to delete."
+                    "Check the ~/.config, ~/.local/share, ~/.cache, or ~/.var/app items to move to Trash."
                 )
             )
             for item in plan.cleanup_items:
@@ -1031,6 +1083,7 @@ class UninstallConfirmDialog(Adw.Dialog):
                 chk = Gtk.CheckButton()
                 chk.set_active(item.selected)
                 chk.set_valign(Gtk.Align.CENTER)
+                chk.connect("toggled", lambda *_: self._update_confirm_sensitivity())
                 row.add_prefix(chk)
                 row.set_activatable_widget(chk)
                 self._item_checks.append((chk, item))
@@ -1055,8 +1108,18 @@ class UninstallConfirmDialog(Adw.Dialog):
             auth_note.set_wrap(True)
             self._stage_box.append(auth_note)
 
-        self._btn_confirm.set_sensitive(True)
+        self._update_confirm_sensitivity()
         return False
+
+    def _update_confirm_sensitivity(self) -> None:
+        if self._plan is None or self._plan.blocked_reason:
+            self._btn_confirm.set_sensitive(False)
+            return
+        if self._app.source in (SourceKind.LOCAL_APP, SourceKind.WEB_APP):
+            has_selected = any(chk.get_active() for chk, _item in self._item_checks)
+            self._btn_confirm.set_sensitive(has_selected)
+            return
+        self._btn_confirm.set_sensitive(True)
 
     def _on_confirm_clicked(self, *_: object) -> None:
         if self._plan is None:
@@ -1065,13 +1128,11 @@ class UninstallConfirmDialog(Adw.Dialog):
             self._plan.remove_unused_deps = self._unused_check.get_active()
         for chk, item in self._item_checks:
             item.selected = chk.get_active()
-        self._plan.delete_user_data = any(item.selected for item in self._plan.cleanup_items) or (
-            self._app.source == SourceKind.FLATPAK
-        )
+        self._plan.delete_user_data = any(item.selected for item in self._plan.cleanup_items)
 
         self.set_can_close(False)
         self._btn_confirm.set_sensitive(False)
-        self._show_loading(f"Uninstalling {self._app.name} and sweeping leftovers…")
+        self._show_loading(f"Uninstalling {self._app.name} and moving leftovers to Trash…")
         threading.Thread(target=self._run_uninstall_worker, daemon=True).start()
 
     def _run_uninstall_worker(self) -> None:
@@ -1278,8 +1339,7 @@ class SudoCleanWindow(Adw.ApplicationWindow):
         load_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         load_box.set_margin_top(60)
         load_box.set_halign(Gtk.Align.CENTER)
-        sp = Adw.Spinner()
-        sp.set_size_request(36, 36)
+        sp = _make_spinner(36)
         load_box.append(sp)
         load_box.append(Gtk.Label(label="Scanning applications and dependency graph…"))
         self._stack.add_named(load_box, "loading")
@@ -1819,8 +1879,25 @@ class SudoCleanWindow(Adw.ApplicationWindow):
 
     def _on_uninstall_finished(self, result: UninstallResult) -> None:
         toast = Adw.Toast.new(result.message)
-        toast.set_timeout(5)
+        toast.set_timeout(7 if (result.failed_paths or not result.success) else 5)
+        detail_text = "\n".join(result.failed_paths) if result.failed_paths else result.details
+        if detail_text.strip():
+            toast.set_button_label("Details")
+            toast.connect(
+                "button-clicked",
+                lambda *_: _OperationDetailsDialog(
+                    "Uninstall Details" if result.success else "Uninstall Failed",
+                    result.message,
+                    detail_text,
+                ).present(self),
+            )
         self._toast_overlay.add_toast(toast)
+        if (result.failed_paths or not result.success) and detail_text.strip():
+            _OperationDetailsDialog(
+                "Leftovers Could Not Be Moved to Trash" if result.failed_paths else "Uninstall Failed",
+                result.message,
+                detail_text,
+            ).present(self)
         if result.success:
             self.refresh_apps(background_only=False)
 
@@ -1840,7 +1917,11 @@ class SudoCleanApplication(Adw.Application):
         display = Gdk.Display.get_default()
         if display is not None:
             provider = Gtk.CssProvider()
-            provider.load_from_string(CUSTOM_CSS)
+            css = build_custom_css(
+                CUSTOM_CSS,
+                (Gtk.get_major_version(), Gtk.get_minor_version()),
+            )
+            provider.load_from_string(css)
             Gtk.StyleContext.add_provider_for_display(
                 display,
                 provider,

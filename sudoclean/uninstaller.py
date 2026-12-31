@@ -8,6 +8,12 @@ import re
 import shutil
 import subprocess
 
+import gi
+
+gi.require_version("Gio", "2.0")
+gi.require_version("GLib", "2.0")
+from gi.repository import Gio, GLib  # noqa: E402
+
 from .models import CleanupItem, InstalledApp, SourceKind, UninstallPlan, UninstallResult, parse_size_text
 from .safety import (
     find_user_leftovers,
@@ -280,13 +286,11 @@ def _remove_cleanup_item(item: CleanupItem, home_dir: Path) -> tuple[bool, str |
     if not allowed:
         return False, f"Blocked unsafe cleanup path: {target}"
     try:
-        if os.path.islink(str(target)) or os.path.isfile(str(target)):
-            os.unlink(str(target))
-        elif os.path.isdir(str(target)):
-            shutil.rmtree(str(target))
+        if not Gio.File.new_for_path(str(target)).trash(None):
+            return False, f"{target}: could not move to Trash"
         return True, None
-    except OSError as exc:
-        return False, f"{target}: {exc}"
+    except GLib.Error as exc:
+        return False, f"{target}: could not move to Trash ({exc.message})"
 
 
 def _refresh_user_caches(home_dir: Path) -> None:
@@ -332,8 +336,6 @@ def execute_uninstall(plan: UninstallPlan, home: Path | None = None) -> Uninstal
     if app.source == SourceKind.FLATPAK:
         cmd = ["flatpak", "uninstall", "-y"]
         cmd.append("--user" if app.installation == "user" else "--system")
-        if plan.delete_user_data:
-            cmd.append("--delete-data")
         cmd.append(app.package_id)
 
         res = subprocess.run(cmd, capture_output=True, text=True, check=False)
@@ -428,15 +430,30 @@ def execute_uninstall(plan: UninstallPlan, home: Path | None = None) -> Uninstal
     _refresh_user_caches(home_dir)
 
     if failed:
+        if app.source in (SourceKind.LOCAL_APP, SourceKind.WEB_APP) and not removed:
+            return UninstallResult(
+                success=False,
+                message=f"Could not move {app.name} leftover item(s) to Trash: {failed[0]}",
+                details="\n".join(logs + failed),
+                removed_paths=removed,
+                failed_paths=failed,
+            )
         return UninstallResult(
             success=True,
-            message=f"Uninstalled {app.name}, but some leftover items could not be deleted.",
+            message=f"Uninstalled {app.name}, but {len(failed)} leftover item(s) could not be moved to Trash.",
             details="\n".join(logs + failed),
             removed_paths=removed,
             failed_paths=failed,
         )
 
-    suffix = f" and cleaned {len(removed)} leftover item(s)" if removed else ""
+    if app.source in (SourceKind.LOCAL_APP, SourceKind.WEB_APP) and not removed:
+        return UninstallResult(
+            success=False,
+            message=f"No files were selected to remove for {app.name}.",
+            details="\n".join(logs),
+        )
+
+    suffix = f" and moved {len(removed)} leftover item(s) to Trash" if removed else ""
     return UninstallResult(
         success=True,
         message=f"Successfully uninstalled {app.name}{suffix}.",

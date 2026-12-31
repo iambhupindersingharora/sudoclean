@@ -70,7 +70,7 @@ if command -v linuxdeploy >/dev/null 2>&1 && [[ -x "${LINUXDEPLOY_PLUGIN_GTK:-}"
     linuxdeploy --appdir "$APPDIR" --plugin gtk --output appimage
     echo "Built AppImage in $PWD"
 elif [[ -n "$APPIMAGETOOL_BIN" ]]; then
-    if [[ ! -e /dev/fuse ]] || { [[ ! -e /usr/lib64/libfuse.so.2 ]] && [[ ! -e /usr/lib/x86_64-linux-gnu/libfuse.so.2 ]] && [[ ! -e /usr/lib/aarch64-linux-gnu/libfuse.so.2 ]]; }; then
+    if [[ ! -e /dev/fuse ]] || ! "$APPIMAGETOOL_BIN" --version >/dev/null 2>&1; then
         export APPIMAGE_EXTRACT_AND_RUN=1
     fi
     ARCH="$ARCH" "$APPIMAGETOOL_BIN" --no-appstream "$APPDIR" "$DIST_DIR/SudoClean-${ARCH}.AppImage"

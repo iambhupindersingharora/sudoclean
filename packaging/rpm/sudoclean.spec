@@ -1,5 +1,5 @@
 Name:           sudoclean
-Version:        1.1
+Version:        1.2.0
 Release:        1%{?dist}
 Summary:        Clean Linux application uninstaller & leftover sweeper
 License:        MIT
@@ -52,5 +52,12 @@ install -Dm0644 data/io.github.sudoclean.metainfo.xml %{buildroot}%{_datadir}/me
 %{_datadir}/metainfo/io.github.sudoclean.metainfo.xml
 
 %changelog
+* Wed Dec 30 2026 Bhupinder Singh - 1.2.0-1
+- Add Gtk.Spinner fallback helper (_make_spinner) for Libadwaita < 1.6 (Issue #2)
+- Move leftover files and Flatpak user data to Trash safely via Gio.File.trash() (Issue #3)
+
+* Sat Dec 26 2026 Bhupinder Singh - 1.1.1-1
+- Add Gtk.Spinner and GTK 4.14 CSS fallbacks for Ubuntu 24.04 LTS / Mint 22
+
 * Fri Dec 11 2026 Bhupinder Singh - 1.1-1
 - SudoClean 1.1 release
